@@ -1,5 +1,806 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Advanced WhatsApp-Style Chat (Mock)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- Roboto, close to WhatsApp -->
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500&display=swap" rel="stylesheet" />
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --wa-green: #075e54;
+      --wa-green-dark: #054c44;
+      --wa-light-green: #25d366;
+      --wa-bg: #ece5dd;
+      --wa-chat-bg: #e5ddd5;
+      --wa-sidebar-bg: #111b21;
+      --wa-sidebar-header: #202c33;
+      --wa-input-bg: #202c33;
+      --wa-border: #202c33;
+      --wa-text-light: #e9edef;
+      --wa-text-muted: #8696a0;
+      --wa-bubble-out: #d9fdd3;
+      --wa-bubble-in: #ffffff;
+      --wa-toast-bg: #202c33;
+    }
+
+    body {
+      font-family: 'Roboto', sans-serif;
+      background-color: #0a1014;
+      color: #e9edef;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .app-wrapper {
+      width: 100%;
+      height: 100vh;
+      max-width: 1200px;
+      background: linear-gradient(#0b141a 0, #0b141a 130px, var(--wa-bg) 130px, var(--wa-bg) 100%);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .app {
+      width: 100%;
+      height: calc(100vh - 40px);
+      max-height: 800px;
+      background-color: #111b21;
+      display: flex;
+      box-shadow: 0 0 25px rgba(0, 0, 0, 0.6);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    /* SIDEBAR */
+    .sidebar {
+      width: 32%;
+      min-width: 260px;
+      max-width: 380px;
+      background-color: var(--wa-sidebar-bg);
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid #202c33;
+    }
+
+    .sidebar-header {
+      background-color: var(--wa-sidebar-header);
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background-color: #394047;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      font-weight: 500;
+      color: var(--wa-text-light);
+    }
+
+    .header-left-meta {
+      margin-left: 8px;
+      display: flex;
+      flex-direction: column;
+      font-size: 11px;
+      color: var(--wa-text-muted);
+    }
+
+    .header-left-meta span {
+      line-height: 1.2;
+    }
+
+    .header-icons {
+      display: flex;
+      gap: 14px;
+      font-size: 18px;
+      color: var(--wa-text-muted);
+      cursor: pointer;
+    }
+
+    .header-icons span:hover {
+      color: var(--wa-text-light);
+    }
+
+    .sidebar-search {
+      padding: 7px 10px;
+      border-bottom: 1px solid var(--wa-border);
+    }
+
+    .sidebar-search input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 20px;
+      border: none;
+      outline: none;
+      background-color: var(--wa-input-bg);
+      color: var(--wa-text-light);
+      font-size: 13px;
+    }
+
+    .sidebar-search input::placeholder {
+      color: var(--wa-text-muted);
+    }
+
+    .sidebar-actions {
+      padding: 6px 10px;
+      display: flex;
+      gap: 6px;
+      border-bottom: 1px solid var(--wa-border);
+      flex-wrap: wrap;
+    }
+
+    .sidebar-actions button {
+      flex: 1;
+      border: none;
+      outline: none;
+      border-radius: 18px;
+      padding: 6px 10px;
+      font-size: 11px;
+      cursor: pointer;
+      background-color: #202c33;
+      color: var(--wa-text-light);
+      transition: background-color 0.2s ease, transform 0.1s ease;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sidebar-actions button:hover {
+      background-color: #26323a;
+      transform: translateY(-1px);
+    }
+
+    .chat-list {
+      flex: 1;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: #374045 #111b21;
+    }
+
+    .chat-list::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .chat-list::-webkit-scrollbar-track {
+      background: #111b21;
+    }
+
+    .chat-list::-webkit-scrollbar-thumb {
+      background-color: #374045;
+      border-radius: 3px;
+    }
+
+    .chat-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 10px;
+      cursor: pointer;
+      border-bottom: 1px solid #202c33;
+      transition: background-color 0.15s ease;
+    }
+
+    .chat-item:hover {
+      background-color: #202c33;
+    }
+
+    .chat-item.active {
+      background-color: #202c33;
+    }
+
+    .chat-avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #0f8f6b, #25d366);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 18px;
+      color: #ffffff;
+      font-weight: 500;
+    }
+
+    .chat-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .chat-top {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 2px;
+    }
+
+    .chat-name {
+      font-size: 15px;
+      font-weight: 500;
+      color: var(--wa-text-light);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 145px;
+    }
+
+    .chat-time {
+      font-size: 11px;
+      color: var(--wa-text-muted);
+      white-space: nowrap;
+    }
+
+    .chat-last-msg {
+      font-size: 13px;
+      color: var(--wa-text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 160px;
+    }
+
+    .chat-meta {
+      text-align: right;
+      min-width: 60px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 3px;
+    }
+
+    .unread-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 18px;
+      padding: 0 5px;
+      height: 18px;
+      border-radius: 9px;
+      background-color: var(--wa-light-green);
+      font-size: 11px;
+      font-weight: 500;
+      color: #111b21;
+    }
+
+    .chat-number {
+      font-size: 10px;
+      color: var(--wa-text-muted);
+      white-space: nowrap;
+      max-width: 70px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* MAIN CHAT AREA */
+    .chat-main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--wa-bg);
+      background-image:
+        linear-gradient(0deg, transparent 0, transparent 3px, rgba(0, 0, 0, 0.04) 3px, rgba(0, 0, 0, 0.04) 4px, transparent 4px),
+        url('https://i.imgur.com/zAHLvYB.png');
+      background-size: auto, 400px;
+      background-repeat: repeat;
+      position: relative;
+    }
+
+    /* Toast notification */
+    .toast {
+      position: absolute;
+      top: 70px;
+      left: 50%;
+      transform: translateX(-50%);
+      background-color: var(--wa-toast-bg);
+      color: var(--wa-text-light);
+      padding: 6px 12px;
+      border-radius: 16px;
+      font-size: 12px;
+      display: none;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+      z-index: 4;
+    }
+
+    .chat-header {
+      height: 60px;
+      background-color: var(--wa-green);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      color: #ffffff;
+    }
+
+    .chat-header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .chat-header-info {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .chat-header-name {
+      font-size: 16px;
+      font-weight: 500;
+    }
+
+    .chat-header-status {
+      font-size: 12px;
+      opacity: 0.85;
+    }
+
+    .chat-header-right {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      font-size: 18px;
+    }
+
+    .chat-header-right span {
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+
+    .chat-header-right span:hover {
+      opacity: 0.8;
+    }
+
+    /* Device bar */
+    .device-bar {
+      height: 32px;
+      background-color: #0f181f;
+      color: var(--wa-text-muted);
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      border-bottom: 1px solid #1f2c33;
+    }
+
+    .device-bar strong {
+      color: #e9edef;
+      font-weight: 500;
+    }
+
+    .device-switch {
+      cursor: pointer;
+      color: var(--wa-light-green);
+    }
+
+    /* MESSAGES AREA */
+    .chat-body {
+      flex: 1;
+      padding: 10px 45px 10px 20px;
+      overflow-y: auto;
+      position: relative;
+      background-color: var(--wa-chat-bg);
+      scrollbar-width: thin;
+      scrollbar-color: #aaa var(--wa-chat-bg);
+    }
+
+    .chat-body::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .chat-body::-webkit-scrollbar-thumb {
+      background-color: #aaa;
+      border-radius: 3px;
+    }
+
+    .day-divider {
+      text-align: center;
+      margin: 8px 0;
+      position: relative;
+      z-index: 1;
+    }
+
+    .day-divider span {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 10px;
+      background-color: rgba(0, 0, 0, 0.15);
+      font-size: 11px;
+      color: #ffffff;
+    }
+
+    .message-row {
+      display: flex;
+      margin: 2px 0;
+    }
+
+    .message-row.in {
+      justify-content: flex-start;
+    }
+
+    .message-row.out {
+      justify-content: flex-end;
+    }
+
+    .message-bubble {
+      max-width: 70%;
+      background-color: var(--wa-bubble-in);
+      padding: 6px 8px 3px;
+      border-radius: 7px;
+      font-size: 13px;
+      position: relative;
+      box-shadow: 0 1px 0.5px rgba(0, 0, 0, 0.2);
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+
+    .message-row.out .message-bubble {
+      background-color: var(--wa-bubble-out);
+    }
+
+    .message-meta {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 2px;
+      font-size: 10px;
+      color: #667781;
+      margin-top: 2px;
+    }
+
+    .message-text {
+      color: #111b21;
+    }
+
+    .message-sender {
+      font-size: 11px;
+      color: #667781;
+      margin-bottom: 2px;
+      font-weight: 500;
+    }
+
+    /* Input */
+    .chat-input-area {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      background-color: #202c33;
+    }
+
+    .chat-input-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: none;
+      background-color: transparent;
+      color: #aebac1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      cursor: pointer;
+      transition: color 0.2s ease, transform 0.1s ease;
+    }
+
+    .chat-input-icon:hover {
+      color: #e9edef;
+      transform: translateY(-1px);
+    }
+
+    .chat-input {
+      flex: 1;
+      border-radius: 18px;
+      border: none;
+      outline: none;
+      background-color: #2a3942;
+      color: #e9edef;
+      padding: 8px 12px;
+      font-size: 14px;
+    }
+
+    .chat-input::placeholder {
+      color: var(--wa-text-muted);
+    }
+
+    .send-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: none;
+      outline: none;
+      background-color: var(--wa-light-green);
+      color: #111b21;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 0.2s ease, transform 0.1s ease;
+    }
+
+    .send-btn:hover {
+      background-color: #1ebe5a;
+      transform: translateY(-1px);
+    }
+
+    /* Call overlay */
+    .call-overlay {
+      position: absolute;
+      inset: 92px 0 0 0;
+      background-color: rgba(0, 0, 0, 0.82);
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 5;
+      color: #ffffff;
+    }
+
+    .call-overlay-content {
+      text-align: center;
+    }
+
+    .call-overlay h2 {
+      margin-bottom: 6px;
+      font-size: 20px;
+    }
+
+    .call-overlay p {
+      font-size: 13px;
+      margin-bottom: 10px;
+      color: #d1d7db;
+    }
+
+    .call-overlay .call-avatar {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #0f8f6b, #25d366);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      font-weight: 500;
+      margin: 8px auto 12px;
+    }
+
+    .call-device-label {
+      font-size: 11px;
+      color: #c4ced3;
+      margin-bottom: 6px;
+    }
+
+    .call-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      margin-top: 6px;
+    }
+
+    .call-btn {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      border: none;
+      outline: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      cursor: pointer;
+      color: #ffffff;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+
+    .call-btn.accept {
+      background-color: var(--wa-light-green);
+      box-shadow: 0 0 12px rgba(37, 211, 102, 0.7);
+    }
+
+    .call-btn.end {
+      background-color: #f15b5b;
+      box-shadow: 0 0 12px rgba(241, 91, 91, 0.7);
+    }
+
+    .call-btn:hover {
+      transform: translateY(-1px);
+    }
+
+    /* Placeholder */
+    .chat-placeholder {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      color: #54656f;
+      padding: 0 40px;
+      text-align: center;
+    }
+
+    .chat-placeholder h2 {
+      font-weight: 400;
+      margin-bottom: 8px;
+    }
+
+    .chat-placeholder p {
+      font-size: 14px;
+      max-width: 360px;
+      margin-bottom: 10px;
+    }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      .app {
+        height: 100vh;
+        max-height: none;
+        border-radius: 0;
+      }
+      .sidebar {
+        width: 40%;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .app {
+        flex-direction: column;
+      }
+
+      .sidebar {
+        width: 100%;
+        max-width: none;
+        min-width: 0;
+        height: 45%;
+      }
+
+      .chat-main {
+        width: 100%;
+        height: 55%;
+      }
+
+      .chat-header {
+        padding: 6px 8px;
+      }
+
+      .chat-body {
+        padding: 8px 12px 8px 10px;
+      }
+
+      .chat-input-area {
+        padding: 6px 8px;
+      }
+
+      .chat-item {
+        padding: 8px 8px;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="app-wrapper">
+  <div class="app">
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div class="avatar" id="current-user-avatar">U</div>
+          <div class="header-left-meta">
+            <span id="device-label-main">This device: Chrome on PC</span>
+            <span>Linked device (mock only)</span>
+          </div>
+        </div>
+        <div class="header-icons">
+          <span title="Status">○</span>
+          <span title="New chat" id="btn-new-chat">✚</span>
+          <span title="Menu">⋮</span>
+        </div>
+      </div>
+
+      <div class="sidebar-search">
+        <input type="text" id="search-input" placeholder="Search or start a new chat" />
+      </div>
+
+      <div class="sidebar-actions">
+        <button id="btn-add-member" title="Add member to selected chat">Add member</button>
+        <button id="btn-new-group" title="Create group chat">New group</button>
+        <button id="btn-link-device" title="Simulate linked device">Link device (mock)</button>
+      </div>
+
+      <div class="chat-list" id="chat-list"></div>
+    </aside>
+
+    <!-- MAIN CHAT AREA -->
+    <section class="chat-main">
+      <div class="toast" id="toast"></div>
+
+      <!-- Call overlay -->
+      <div class="call-overlay" id="call-overlay">
+        <div class="call-overlay-content">
+          <div class="call-avatar" id="call-avatar">C</div>
+          <h2 id="call-title">Voice call</h2>
+          <p id="call-status">Calling…</p>
+          <div class="call-device-label" id="call-device-label">
+            This device: Chrome on PC (mock)
+          </div>
+          <div class="call-actions">
+            <button class="call-btn accept" id="call-accept" title="Accept">
+              📞
+            </button>
+            <button class="call-btn end" id="call-end" title="End call">
+              ✕
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Header -->
+      <header class="chat-header" id="chat-header">
+        <div class="chat-header-left">
+          <div class="avatar" id="header-avatar">C</div>
+          <div class="chat-header-info">
+            <span class="chat-header-name" id="header-name">Select a chat</span>
+            <span class="chat-header-status" id="header-status">Number & members appear here</span>
+          </div>
+        </div>
+        <div class="chat-header-right">
+          <span id="btn-voice-call" title="Voice call (mock)">📞</span>
+          <span id="btn-fake-incoming" title="Fake incoming message">💬</span>
+          <span title="More options">⋮</span>
+        </div>
+      </header>
+
+      <!-- Device bar -->
+      <div class="device-bar">
+        <div>
+          Logged in as <strong>You</strong> • Device: <span id="device-bar-main">Chrome on PC</span>
+        </div>
+        <div class="device-switch" id="device-switch">
+          Switch device label
+        </div>
+      </div>
+
+      <!-- Body / messages -->
+      <div class="chat-body" id="chat-body">
+        <div class="chat-placeholder" id="chat-placeholder">
+          <h2>WhatsApp Advanced Mock</h2>
+          <p>Create chats with numbers, add members, simulate linked devices, and fake voice calls.</p>
+          <p>This is still a single-page demo only. No real backend, no real audio or network.</p>
+        </div>
+      </div>
+
+      <!-- Input -->
+      <div class="chat-input-area">
+        <button class="chat-input-icon" title="Emoji">😊</button>
+        <button class="chat-input-icon" title="Attach">📎</button>
+        <input
+          type="text"
+          id="message-input"
+          class="chat-input"
+          placeholder="Type a message"
+        />
+        <button class="send-btn" id="send-btn" title="Send">➤</button>
+      </div>
+    </section>
+  </div>
+</div>
+
 <script>
-  // ====== BASIC DATA ======
+  // Advanced mock logic: numbers, devices, fake notifications, fake calls.
   const chatListEl = document.getElementById('chat-list');
   const chatBodyEl = document.getElementById('chat-body');
   const placeholderEl = document.getElementById('chat-placeholder');
@@ -29,8 +830,6 @@
   const callAcceptEl = document.getElementById('call-accept');
   const callEndEl = document.getElementById('call-end');
 
-  const emojiButton = document.querySelector('.chat-input-area .chat-input-icon'); // first emoji icon
-
   const currentUser = {
     id: 'me',
     name: 'You',
@@ -44,29 +843,7 @@
     activeDeviceIndex: 0
   };
 
-  // ====== INITIAL CHATS, INCLUDING AI FRIEND ======
   let chats = [
-    {
-      id: 'ai1',
-      name: 'AI Friend (Online)',
-      number: 'AI-0001',
-      isGroup: false,
-      members: ['You', 'AI Friend'],
-      lastMessage: 'Hi, I am always online for you 🙂',
-      lastTime: '20:00',
-      unread: 0,
-      messages: [
-        {
-          from: 'AI Friend',
-          text: 'Hi, I am always online for you 🙂',
-          time: '20:00',
-          direction: 'in',
-          sent: true,
-          delivered: true,
-          read: true
-        }
-      ]
-    },
     {
       id: 'c1',
       name: 'Family',
@@ -81,28 +858,19 @@
           from: 'Mum',
           text: 'Don’t forget to bring bread.',
           time: '21:02',
-          direction: 'in',
-          sent: true,
-          delivered: true,
-          read: false
+          direction: 'in'
         },
         {
           from: 'You',
           text: 'Okay, I will.',
           time: '21:03',
-          direction: 'out',
-          sent: true,
-          delivered: true,
-          read: false
+          direction: 'out'
         },
         {
           from: 'Dad',
           text: 'Dinner at 8?',
           time: '21:05',
-          direction: 'in',
-          sent: true,
-          delivered: true,
-          read: false
+          direction: 'in'
         }
       ]
     },
@@ -120,10 +888,7 @@
           from: 'Ali',
           text: 'Push latest code?',
           time: '19:10',
-          direction: 'in',
-          sent: true,
-          delivered: true,
-          read: false
+          direction: 'in'
         }
       ]
     }
@@ -135,59 +900,7 @@
   let callRunning = false;
   let linkedDeviceMocked = false;
   let toastTimeout = null;
-  let aiTypingTimeout = null;
 
-  // ====== SMALL EMOJI PICKER (COMMON EMOJIS) ======
-  const quickEmojis = [
-    '😀','😁','😂','🤣','😊','😍','😘','😎','😢','😭','😡','😱',
-    '👍','👎','🙏','👏','💪','❤️','💔','✨','🔥','⭐','😴','🤔',
-    '😇','😈','🤗','😅','😉','😜','😋','🤩','🤯','😤'
-  ];[web:83][web:86]
-
-  let emojiMenuEl = null;
-  function buildEmojiMenu() {
-    emojiMenuEl = document.createElement('div');
-    emojiMenuEl.style.position = 'absolute';
-    emojiMenuEl.style.bottom = '50px';
-    emojiMenuEl.style.left = '40px';
-    emojiMenuEl.style.background = '#202c33';
-    emojiMenuEl.style.borderRadius = '8px';
-    emojiMenuEl.style.padding = '6px';
-    emojiMenuEl.style.display = 'none';
-    emojiMenuEl.style.boxShadow = '0 4px 12px rgba(0,0,0,0.6)';
-    emojiMenuEl.style.maxWidth = '220px';
-    emojiMenuEl.style.flexWrap = 'wrap';
-    emojiMenuEl.style.zIndex = '10';
-    emojiMenuEl.style.fontSize = '20px';
-    emojiMenuEl.style.display = 'none';
-    emojiMenuEl.style.display = 'flex';
-    emojiMenuEl.style.flexWrap = 'wrap';
-    emojiMenuEl.style.display = 'none';
-
-    quickEmojis.forEach(e => {
-      const span = document.createElement('span');
-      span.textContent = e;
-      span.style.cursor = 'pointer';
-      span.style.margin = '4px';
-      span.addEventListener('click', () => {
-        messageInputEl.value += e;
-      });
-      emojiMenuEl.appendChild(span);
-    });
-
-    document.body.appendChild(emojiMenuEl);
-  }
-
-  function toggleEmojiMenu() {
-    if (!emojiMenuEl) return;
-    if (emojiMenuEl.style.display === 'none' || emojiMenuEl.style.display === '') {
-      emojiMenuEl.style.display = 'flex';
-    } else {
-      emojiMenuEl.style.display = 'none';
-    }
-  }
-
-  // ====== HELPERS ======
   function getInitials(name) {
     if (!name) return '?';
     const parts = name.trim().split(' ');
@@ -210,7 +923,6 @@
     }, 2600);
   }
 
-  // ====== RENDER CHATS ======
   function renderChats(filterText = '') {
     chatListEl.innerHTML = '';
     const text = filterText.toLowerCase();
@@ -279,7 +991,6 @@
     });
   }
 
-  // ====== RENDER ACTIVE CHAT ======
   function setActiveChat(chatId) {
     activeChatId = chatId;
     chats = chats.map(c => {
@@ -316,7 +1027,7 @@
       const bubble = document.createElement('div');
       bubble.className = 'message-bubble';
 
-      if (chat.isGroup && msg.direction === 'in' && chat.id !== 'ai1') {
+      if (chat.isGroup && msg.direction === 'in') {
         const senderEl = document.createElement('div');
         senderEl.className = 'message-sender';
         senderEl.textContent = msg.from || 'Member';
@@ -333,27 +1044,13 @@
       const timeEl = document.createElement('span');
       timeEl.textContent = msg.time || '';
       meta.appendChild(timeEl);
-
       if (msg.direction === 'out') {
-        // ticks: single, double grey, double blue
         const ticks = document.createElement('span');
-        ticks.style.marginLeft = '4px';
-        if (msg.read) {
-          ticks.textContent = ' ✓✓';
-          ticks.style.color = '#34b7f1'; // blue
-        } else if (msg.delivered) {
-          ticks.textContent = ' ✓✓';
-          ticks.style.color = '#667781';
-        } else if (msg.sent) {
-          ticks.textContent = ' ✓';
-          ticks.style.color = '#667781';
-        } else {
-          ticks.textContent = '';
-        }
+        ticks.textContent = ' ✓✓';
         meta.appendChild(ticks);
       }
-
       bubble.appendChild(meta);
+
       row.appendChild(bubble);
       chatBodyEl.appendChild(row);
     });
@@ -361,7 +1058,6 @@
     chatBodyEl.scrollTop = chatBodyEl.scrollHeight;
   }
 
-  // ====== SEND MESSAGE (USER) ======
   function sendMessage() {
     const text = messageInputEl.value.trim();
     if (!text || !activeChatId) return;
@@ -374,10 +1070,7 @@
       from: currentUser.name,
       text,
       time,
-      direction: 'out',
-      sent: true,
-      delivered: true,
-      read: false
+      direction: 'out'
     };
     chat.messages.push(newMsg);
     chat.lastMessage = text;
@@ -387,13 +1080,8 @@
 
     messageInputEl.value = '';
     setActiveChat(activeChatId);
-
-    if (chat.id === 'ai1') {
-      aiHandleUserMessage(text);
-    }
   }
 
-  // ====== ADD MEMBER ======
   function addMemberToChat() {
     if (!activeChatId) {
       alert('Select a chat first, then add members.');
@@ -417,10 +1105,7 @@
       from: 'System',
       text: name.trim() + ' joined the chat.',
       time: formatTime(),
-      direction: 'in',
-      sent: true,
-      delivered: true,
-      read: false
+      direction: 'in'
     };
     chat.messages.push(sysMsg);
     chat.lastMessage = sysMsg.text;
@@ -431,7 +1116,6 @@
     setActiveChat(activeChatId);
   }
 
-  // ====== CREATE NEW CHAT OR GROUP ======
   function createNewChat(isGroup) {
     const name = prompt(isGroup ? 'Enter group name:' : 'Enter contact name:');
     if (!name) return;
@@ -478,14 +1162,13 @@
     showToast('Device label switched to: ' + label);
   }
 
-  // ====== FAKE INCOMING MESSAGE (NON-AI CHATS) ======
   function fakeIncomingMessage() {
     if (!activeChatId) {
       alert('Select a chat first to receive a fake message.');
       return;
     }
     const chat = chats.find(c => c.id === activeChatId);
-    if (!chat || chat.id === 'ai1') return;
+    if (!chat) return;
 
     const fromName = chat.isGroup
       ? (chat.members.find(m => m !== currentUser.name) || 'Member')
@@ -504,10 +1187,7 @@
       from: fromName,
       text,
       time,
-      direction: 'in',
-      sent: true,
-      delivered: true,
-      read: false
+      direction: 'in'
     };
     chat.messages.push(msg);
     chat.lastMessage = text;
@@ -520,7 +1200,6 @@
     setActiveChat(activeChatId);
   }
 
-  // ====== CALL OVERLAY ======
   function showCallOverlay() {
     if (!activeChatId) {
       alert('Select a chat before calling.');
@@ -564,103 +1243,7 @@
     callTimer = null;
   }
 
-  // ====== SIMPLE AI BRAIN (LOCAL, RULE-BASED) ======
-  const aiCalmReplies = [
-    "Hey, breathe. I'm here with you, you're not alone.",
-    "I can feel you're upset. Talk to me, what happened?",
-    "You're important. Let's solve this one step at a time.",
-    "It's okay to be angry. I'm staying calm for both of us."
-  ];
-  const aiHelpReplies = [
-    "Tell me exactly what you need help with, and we'll break it into simple steps.",
-    "I'm listening. What is confusing you right now?",
-    "You can ask me about school, tech, feelings, anything. Start with one question.",
-    "Okay, I'm in full help mode. Explain the problem slowly."
-  ];
-  const aiHappyReplies = [
-    "Haha, that sounds fun! Tell me more 😄",
-    "Love your energy right now!",
-    "Nice! I'm happy you shared this with me.",
-    "That made me smile 😊"
-  ];
-  const aiNormalReplies = [
-    "I'm here, fully online. What do you want to talk about?",
-    "I can chat about anything: games, school, life, code, feelings.",
-    "Ask me anything, I'm listening.",
-    "I will try my best to answer like a real friend."
-  ];
-
-  function detectMood(text) {
-    const lower = text.toLowerCase();
-
-    const angryWords = ['hate','stupid','angry','annoying','idiot','trash'];
-    const sadWords = ['sad','cry','upset','alone','depressed','tired','scared'];
-    const helpWords = ['help','how','why','what','when','where','question','hw','homework','study'];
-    const happyWords = ['love','haha','lol','😂','😄','😀','great','awesome'];
-
-    if (angryWords.some(w => lower.includes(w))) return 'angry';
-    if (sadWords.some(w => lower.includes(w))) return 'sad';
-    if (helpWords.some(w => lower.includes(w))) return 'help';
-    if (happyWords.some(w => lower.includes(w))) return 'happy';
-    return 'neutral';
-  }
-
-  function pickRandom(arr) {
-    return arr[Math.floor(Math.random() * arr.length)];
-  }
-
-  function aiHandleUserMessage(text) {
-    const chat = chats.find(c => c.id === 'ai1');
-    if (!chat) return;
-
-    if (aiTypingTimeout) clearTimeout(aiTypingTimeout);
-
-    const originalStatus = headerStatusEl.textContent;
-    headerStatusEl.textContent = 'typing…';
-
-    const mood = detectMood(text);
-    let reply;
-    if (mood === 'angry' || mood === 'sad') {
-      reply = pickRandom(aiCalmReplies);
-    } else if (mood === 'help') {
-      reply = pickRandom(aiHelpReplies);
-    } else if (mood === 'happy') {
-      reply = pickRandom(aiHappyReplies);
-    } else {
-      reply = pickRandom(aiNormalReplies);
-    }
-
-    aiTypingTimeout = setTimeout(() => {
-      headerStatusEl.textContent = originalStatus;
-
-      const time = formatTime();
-      const msg = {
-        from: 'AI Friend',
-        text: reply,
-        time,
-        direction: 'in',
-        sent: true,
-        delivered: true,
-        read: true
-      };
-
-      chat.messages.push(msg);
-      chat.lastMessage = reply;
-      chat.lastTime = time;
-
-      // mark last user message as read (blue ticks)
-      const lastUserMsg = [...chat.messages].reverse().find(m => m.direction === 'out');
-      if (lastUserMsg) {
-        lastUserMsg.read = true;
-      }
-
-      chats = chats.map(c => (c.id === chat.id ? chat : c));
-      setActiveChat('ai1');
-      showToast('AI Friend replied (local mock)');
-    }, 900 + Math.random() * 800);
-  }
-
-  // ====== INITIAL SETUP ======
+  // Setup
   currentUserAvatarEl.textContent = currentUser.initials;
   deviceLabelMainEl.textContent = 'This device: ' + currentUser.devices[currentUser.activeDeviceIndex];
   deviceBarMainEl.textContent = currentUser.devices[currentUser.activeDeviceIndex];
@@ -689,10 +1272,7 @@
   callAcceptEl.addEventListener('click', startCallTimer);
   callEndEl.addEventListener('click', endCall);
 
-  if (emojiButton) {
-    emojiButton.addEventListener('click', toggleEmojiMenu);
-  }
-  buildEmojiMenu();
-
   renderChats();
 </script>
+</body>
+</html>
